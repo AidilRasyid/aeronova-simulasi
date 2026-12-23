@@ -1,0 +1,19 @@
+{
+  "fitur": [
+    "Suhu (C)",
+    "Kelembapan (%)",
+    "Kadar Asap (PPM)"
+  ],
+  "konstanta": -44.781066915372534,
+  "bobot": [
+    0.4044217016415032,
+    0.43576601858613834,
+    0.005930288187647879
+  ],
+  "akurasi": 0.8524590163934426,
+  "threshold_aeronova": {
+    "suhu_min": 32.0,
+    "asap_min": 1500,
+    "kelembapan_min": 75
+  }
+}

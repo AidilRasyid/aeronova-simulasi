@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi Pemurni Udara AERONOVA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #172554 0%, #0b1120 60%, #050811 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 980px;
+      background: rgba(30, 41, 59, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid #334155;
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #334155;
+    }
+    header h1 { font-size: 1.45rem; letter-spacing: -0.02em; }
+    header p { font-size: 0.86rem; color: #94a3b8; margin-top: 2px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 28px;
+      align-items: center;
+    }
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    /* PANEL KIRI: KONTROL SLIDER */
+    .slider-group { margin-bottom: 22px; }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+    .slider-label { font-size: 0.94rem; font-weight: 600; color: #e2e8f0; }
+    .slider-value { font-size: 1.15rem; font-weight: 800; color: #38bdf8; }
+    .slider-value.danger { color: #f87171; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #0f172a;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 3px solid #0f172a;
+      box-shadow: 0 0 0 2px #38bdf8;
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    .scale-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: #64748b;
+      margin-top: 6px;
+    }
+    .limit-tag { color: #fbbf24; font-weight: 600; }
+
+    .status-card {
+      margin-top: 8px;
+      padding: 16px;
+      border-radius: 16px;
+      background: #0f172a;
+      border: 1px solid #334155;
+    }
+    .big-status { font-size: 1.35rem; font-weight: 800; margin-bottom: 4px; }
+    .big-status.on { color: #4ade80; }
+    .big-status.off { color: #94a3b8; }
+    .alasan { font-size: 0.84rem; color: #cbd5e1; margin-bottom: 12px; }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px solid #1e293b;
+      font-size: 0.82rem;
+    }
+    .lbl { color: #94a3b8; }
+    .badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .on-bg { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .off-bg { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+
+    /* PANEL KANAN: VISUAL & ANIMASI KIPAS GANDA AERONOVA */
+    .stage {
+      background: #060913;
+      border: 1px solid #334155;
+      border-radius: 20px;
+      padding: 22px 18px 18px;
+      text-align: center;
+    }
+
+    .purifier-box {
+      position: relative;
+      background: linear-gradient(180deg, #111827 0%, #0b1220 100%);
+      border: 2px solid #334155;
+      border-radius: 18px;
+      padding: 24px 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      overflow: hidden;
+      transition: box-shadow 0.4s ease, border-color 0.4s ease;
+    }
+    .purifier-box.is-on {
+      border-color: #38bdf8;
+      box-shadow: 0 0 32px rgba(56, 189, 248, 0.3), inset 0 0 24px rgba(34, 197, 94, 0.08);
+    }
+
+    .fan-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 2;
+    }
+    .fan-frame {
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      background: #020617;
+      border: 4px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    .purifier-box.is-on .fan-frame.exhaust {
+      border-color: #4ade80;
+      box-shadow: 0 0 18px rgba(74, 222, 128, 0.35), inset 0 0 14px rgba(0,0,0,0.8);
+    }
+    .purifier-box.is-on .fan-frame.intake {
+      border-color: #fbbf24;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.35), inset 0 0 14px rgba(0,0,0,0.8);
+    }
+
+    .fan-svg {
+      width: 88px;
+      height: 88px;
+      transform-origin: center center;
+    }
+    .purifier-box.is-on .fan-svg {
+      animation: spin var(--fan-speed, 0.9s) linear infinite;
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .fan-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+    }
+    .purifier-box.is-on .fan-label.exhaust { color: #4ade80; }
+    .purifier-box.is-on .fan-label.intake { color: #fbbf24; }
+
+    /* FILTER TENGAH */
+    .filter-core {
+      flex: 1;
+      height: 112px;
+      border-radius: 12px;
+      background: repeating-linear-gradient(
+        90deg,
+        #1e293b 0px,
+        #1e293b 5px,
+        #0f172a 5px,
+        #0f172a 10px
+      );
+      border: 1px solid #475569;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .brand-tag {
+      background: rgba(2, 6, 23, 0.88);
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      z-index: 2;
+    }
+    .brand-tag strong { display: block; font-size: 0.9rem; color: #38bdf8; letter-spacing: 0.08em; }
+    .brand-tag span { font-size: 0.65rem; color: #94a3b8; }
+
+    /* PARTIKEL ALIRAN UDARA */
+    .air-stream {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .purifier-box.is-on .air-stream { opacity: 1; }
+    .particle {
+      position: absolute;
+      height: 3px;
+      width: 28px;
+      border-radius: 999px;
+      animation: flowLeft 1.2s linear infinite;
+    }
+    .particle.in {
+      right: 12px;
+      background: linear-gradient(90deg, rgba(248,113,113,0), #fbbf24, #f87171);
+    }
+    .particle.out {
+      left: 110px;
+      background: linear-gradient(90deg, #4ade80, #38bdf8, rgba(56,189,248,0));
+    }
+    @keyframes flowLeft {
+      0% { transform: translateX(20px); opacity: 0; }
+      30% { opacity: 0.95; }
+      100% { transform: translateX(-95px); opacity: 0; }
+    }
+
+    /* MONITOR LCD MINI DI BAWAH ALAT */
+    .mini-lcd {
+      margin-top: 14px;
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-around;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.88rem;
+      color: #38bdf8;
+    }
+    .mini-lcd.off { color: #475569; }
+    .lcd-item span { display: block; font-size: 0.68rem; color: #64748b; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Simulasi Pemurni Udara AERONOVA</h1>
+        <p>Geser kiri–kanan untuk menguji respons otomatis alat • Kelompok ZERO (UAS IF504)</p>
+      </div>
+      <span class="badge off-bg" id="headerBadge">Memuat model...</span>
+    </header>
+
+    <div class="grid">
+      <!-- KIRI: KONTROL SLIDER -->
+      <div>
+        <div class="slider-group">
+          <div class="slider-header">
+            <span class="slider-label">Suhu Ruangan</span>
+            <span class="slider-value" id="valSuhu">34.0 °C</span>
+          </div>
+          <input type="range" id="suhu" min="18" max="42" step="0.5" value="34.0" />
+          <div class="scale-labels">
+            <span>18°C (Sejuk)</span>
+            <span class="limit-tag">Batas: 32°C</span>
+            <span>42°C (Panas)</span>
+          </div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span class="slider-label">Kelembapan Udara</span>
+            <span class="slider-value" id="valLembap">62%</span>
+          </div>
+          <input type="range" id="lembap" min="20" max="100" step="1" value="62" />
+          <div class="scale-labels">
+            <span>20% (Kering)</span>
+            <span class="limit-tag">Batas: 75%</span>
+            <span>100% (Lembap)</span>
+          </div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span class="slider-label">Kadar Asap (MQ-2)</span>
+            <span class="slider-value" id="valAsap">1030 ppm</span>
+          </div>
+          <input type="range" id="asap" min="0" max="2000" step="10" value="1030" />
+          <div class="scale-labels">
+            <span>0 ppm (Bersih)</span>
+            <span class="limit-tag">Batas: 1500</span>
+            <span>2000 ppm (Tebal)</span>
+          </div>
+        </div>
+
+        <div class="status-card">
+          <div class="big-status off" id="bigStatus">Memuat...</div>
+          <div class="alasan" id="alasanText">Menunggu model_kipas.json...</div>
+          <div class="row">
+            <span class="lbl">Prediksi AI (model_kipas.json)</span>
+            <span class="badge off-bg" id="mlBadge">--</span>
+          </div>
+          <div class="row">
+            <span class="lbl">Keyakinan AI untuk ON</span>
+            <strong id="mlProb">--%</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- KANAN: ANIMASI KIPAS GANDA AERONOVA -->
+      <div class="stage">
+        <div class="purifier-box is-off" id="purifierBox">
+          <!-- KIPAS KIRI (UDARA BERSIH KELUAR / EXHAUST) -->
+          <div class="fan-unit">
+            <div class="fan-frame exhaust">
+              <svg class="fan-svg" viewBox="0 0 100 100">
+                <g fill="#4ade80" opacity="0.9">
+                  <path d="M50 50 C38 22, 58 8, 66 26 C70 36, 62 46, 50 50 Z" />
+                  <path d="M50 50 C78 38, 92 58, 74 66 C64 70, 54 62, 50 50 Z" />
+                  <path d="M50 50 C62 78, 42 92, 34 74 C30 64, 38 54, 50 50 Z" />
+                  <path d="M50 50 C22 62, 8 42, 26 34 C36 30, 46 38, 50 50 Z" />
+                </g>
+                <circle cx="50" cy="50" r="10" fill="#0f172a" stroke="#4ade80" stroke-width="3" />
+              </svg>
+            </div>
+            <span class="fan-label exhaust">EXHAUST (BERSIH)</span>
+          </div>
+
+          <!-- FILTER TENGAH -->
+          <div class="filter-core">
+            <div class="brand-tag">
+              <strong>AERONOVA</strong>
+              <span>HEPA FILTER</span>
+            </div>
+          </div>
+
+          <!-- KIPAS KANAN (UDARA MASUK / INTAKE) -->
+          <div class="fan-unit">
+            <div class="fan-frame intake">
+              <svg class="fan-svg" viewBox="0 0 100 100">
+                <g fill="#fbbf24" opacity="0.9">
+                  <path d="M50 50 C38 22, 58 8, 66 26 C70 36, 62 46, 50 50 Z" />
+                  <path d="M50 50 C78 38, 92 58, 74 66 C64 70, 54 62, 50 50 Z" />
+                  <path d="M50 50 C62 78, 42 92, 34 74 C30 64, 38 54, 50 50 Z" />
+                  <path d="M50 50 C22 62, 8 42, 26 34 C36 30, 46 38, 50 50 Z" />
+                </g>
+                <circle cx="50" cy="50" r="10" fill="#0f172a" stroke="#fbbf24" stroke-width="3" />
+              </svg>
+            </div>
+            <span class="fan-label intake">AIR INTAKE (ASAP)</span>
+          </div>
+
+          <!-- ALIRAN PARTIKEL -->
+          <div class="air-stream">
+            <div class="particle in" style="top:34%; animation-delay:0s;"></div>
+            <div class="particle in" style="top:54%; animation-delay:0.4s;"></div>
+            <div class="particle out" style="top:38%; animation-delay:0.2s;"></div>
+            <div class="particle out" style="top:58%; animation-delay:0.6s;"></div>
+          </div>
+        </div>
+
+        <div class="mini-lcd off" id="miniLcd">
+          <div class="lcd-item"><span>SUHU</span><strong id="lcdSuhu">34.0°C</strong></div>
+          <div class="lcd-item"><span>LEMBAP</span><strong id="lcdLembap">62%</strong></div>
+          <div class="lcd-item"><span>ASAP</span><strong id="lcdAsap">1030 ppm</strong></div>
+          <div class="lcd-item"><span>STATUS</span><strong id="lcdStatus">OFF</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let model = null;
+
+    const elSuhu = document.getElementById("suhu");
+    const elLembap = document.getElementById("lembap");
+    const elAsap = document.getElementById("asap");
+
+    function sigmoid(z) {
+      return 1 / (1 + Math.exp(-z));
+    }
+
+    function updateSimulasi() {
+      const suhu = parseFloat(elSuhu.value);
+      const lembap = parseFloat(elLembap.value);
+      const asap = parseFloat(elAsap.value);
+
+      const valSuhu = document.getElementById("valSuhu");
+      const valLembap = document.getElementById("valLembap");
+      const valAsap = document.getElementById("valAsap");
+
+      valSuhu.textContent = suhu.toFixed(1) + " °C";
+      valLembap.textContent = lembap + "%";
+      valAsap.textContent = asap + " ppm";
+
+      document.getElementById("lcdSuhu").textContent = suhu.toFixed(1) + "°C";
+      document.getElementById("lcdLembap").textContent = lembap + "%";
+      document.getElementById("lcdAsap").textContent = asap + " ppm";
+
+      if (!model) return;
+
+      const t = model.threshold_aeronova;
+
+      valSuhu.className = "slider-value" + (suhu >= t.suhu_min ? " danger" : "");
+      valLembap.className = "slider-value" + (lembap >= t.kelembapan_min ? " danger" : "");
+      valAsap.className = "slider-value" + (asap >= t.asap_min ? " danger" : "");
+
+      const pemicu = [];
+      if (suhu >= t.suhu_min) pemicu.push(`Suhu ≥ ${t.suhu_min}°C`);
+      if (lembap >= t.kelembapan_min) pemicu.push(`Kelembapan ≥ ${t.kelembapan_min}%`);
+      if (asap >= t.asap_min) pemicu.push(`Asap ≥ ${t.asap_min} ppm`);
+
+      const isOn = pemicu.length > 0;
+      const bigStatus = document.getElementById("bigStatus");
+      const alasan = document.getElementById("alasanText");
+      const purifierBox = document.getElementById("purifierBox");
+      const miniLcd = document.getElementById("miniLcd");
+      const headerBadge = document.getElementById("headerBadge");
+
+      // Atur kecepatan putaran kipas (makin tinggi asap, makin kencang)
+      const speed = asap >= 1500 ? "0.35s" : (asap >= 800 ? "0.6s" : "0.95s");
+      purifierBox.style.setProperty("--fan-speed", speed);
+
+      if (isOn) {
+        bigStatus.textContent = "PEMURNI UDARA: NYALA";
+        bigStatus.className = "big-status on";
+        alasan.textContent = "Aktif otomatis karena: " + pemicu.join(", ");
+        purifierBox.className = "purifier-box is-on";
+        miniLcd.className = "mini-lcd";
+        document.getElementById("lcdStatus").textContent = "ON";
+        headerBadge.textContent = "AERONOVA AKTIF";
+        headerBadge.className = "badge on-bg";
+      } else {
+        bigStatus.textContent = "PEMURNI UDARA: MATI";
+        bigStatus.className = "big-status off";
+        alasan.textContent = "Udara aman — semua sensor di bawah ambang batas.";
+        purifierBox.className = "purifier-box is-off";
+        miniLcd.className = "mini-lcd off";
+        document.getElementById("lcdStatus").textContent = "OFF";
+        headerBadge.textContent = "STANDBY";
+        headerBadge.className = "badge off-bg";
+      }
+
+      // Prediksi AI (model_kipas.json)
+      const z = model.konstanta
+        + model.bobot[0] * suhu
+        + model.bobot[1] * lembap
+        + model.bobot[2] * asap;
+      const probON = sigmoid(z) * 100;
+      const mlOn = probON >= 50;
+
+      const mlBadge = document.getElementById("mlBadge");
+      mlBadge.textContent = mlOn ? "ON" : "OFF";
+      mlBadge.className = "badge " + (mlOn ? "on-bg" : "off-bg");
+      document.getElementById("mlProb").textContent = probON.toFixed(1) + "%";
+    }
+
+    elSuhu.addEventListener("input", updateSimulasi);
+    elLembap.addEventListener("input", updateSimulasi);
+    elAsap.addEventListener("input", updateSimulasi);
+
+    fetch("model_kipas.json")
+      .then(r => r.json())
+      .then(data => {
+        model = data;
+        updateSimulasi();
+      })
+      .catch(() => {
+        document.getElementById("bigStatus").textContent = "Gagal Memuat";
+        document.getElementById("alasanText").textContent = "Pastikan model_kipas.json satu folder & dijalankan via http.server.";
+      });
+  </script>
+</body>
+</html>
